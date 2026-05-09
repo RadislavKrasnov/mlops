@@ -21,6 +21,7 @@ RUN pip install --no-cache-dir --prefix=/install \
     torchvision==0.17.2+cpu
 
 RUN pip install --no-cache-dir --prefix=/install \
+    "numpy<2" \
     pillow
 
 FROM python:3.9-slim AS runtime
