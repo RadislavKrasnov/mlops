@@ -1,0 +1,31 @@
+FROM python:3.9
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    curl \
+    wget \
+    git \
+    vim \
+    ca-certificates \
+    libglib2.0-0 \
+    libsm6 \
+    libxrender1 \
+    libxext6 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir \
+    torch \
+    torchvision \
+    pillow \
+    Django
+
+COPY export_model.py /app/export_model.py
+COPY inference.py /app/inference.py
+COPY model.pt /app/model.pt
+
+ENTRYPOINT ["python", "inference.py"]
