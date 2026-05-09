@@ -2,6 +2,7 @@
 set -Eeuo pipefail
 
 LOG_FILE="install.log"
+VENV_DIR=".venv"
 
 log() {
   echo "[$(date '+%F %T')] $*" | tee -a "$LOG_FILE"
@@ -9,17 +10,6 @@ log() {
 
 command_exists() {
   command -v "$1" >/dev/null 2>&1
-}
-
-version_ge() {
-  # Returns true if $1 >= $2.
-  python3 - "$1" "$2" <<'PY'
-import sys
-from packaging.version import Version
-current = Version(sys.argv[1])
-required = Version(sys.argv[2])
-sys.exit(0 if current >= required else 1)
-PY
 }
 
 require_sudo() {
@@ -32,6 +22,7 @@ require_sudo() {
 
 install_system_package() {
   local package="$1"
+
   if dpkg -s "$package" >/dev/null 2>&1; then
     log "Package already installed: $package"
   else
@@ -40,15 +31,59 @@ install_system_package() {
   fi
 }
 
+install_python() {
+  if command_exists python3; then
+    PY_VERSION="$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
+    log "Detected Python version: $PY_VERSION"
+
+    if python3 - <<'PY'
+import sys
+sys.exit(0 if sys.version_info >= (3, 9) else 1)
+PY
+    then
+      log "Python >= 3.9 is already installed"
+    else
+      log "ERROR: Python >= 3.9 is required."
+      exit 1
+    fi
+  else
+    log "Python is not installed. Installing python3..."
+    install_system_package python3
+  fi
+
+  install_system_package python3-pip
+  install_system_package python3-venv
+  install_system_package python3-full
+}
+
+create_virtualenv() {
+  if [[ -d "$VENV_DIR" ]]; then
+    log "Virtual environment already exists: $VENV_DIR"
+  else
+    log "Creating virtual environment: $VENV_DIR"
+    python3 -m venv "$VENV_DIR"
+  fi
+
+  # shellcheck disable=SC1091
+  source "$VENV_DIR/bin/activate"
+
+  log "Using Python from: $(which python)"
+  log "Using pip from: $(which pip)"
+
+  log "Upgrading pip tooling inside virtual environment..."
+  python -m pip install --upgrade pip setuptools wheel packaging
+}
+
 install_python_package() {
   local import_name="$1"
   local pip_name="$2"
 
-  if python3 -c "import ${import_name}" >/dev/null 2>&1; then
-    log "Python package already installed: ${pip_name}"
+  # Important: this uses python from .venv because create_virtualenv activates it.
+  if python -c "import ${import_name}" >/dev/null 2>&1; then
+    log "Python package already installed in venv: ${pip_name}"
   else
-    log "Installing Python package: ${pip_name}"
-    python3 -m pip install --user --upgrade "$pip_name"
+    log "Installing Python package in venv: ${pip_name}"
+    python -m pip install --upgrade "$pip_name"
   fi
 }
 
@@ -59,7 +94,7 @@ install_docker() {
   fi
 
   log "Installing Docker..."
-  $SUDO apt-get update
+
   install_system_package ca-certificates
   install_system_package curl
   install_system_package gnupg
@@ -87,6 +122,14 @@ install_docker() {
   $SUDO apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
   log "Docker installed: $(docker --version)"
+
+  if groups "$USER" | grep -q '\bdocker\b'; then
+    log "User $USER is already in docker group"
+  else
+    log "Adding user $USER to docker group"
+    $SUDO usermod -aG docker "$USER"
+    log "IMPORTANT: log out and log back in, or run: newgrp docker"
+  fi
 }
 
 install_docker_compose() {
@@ -99,56 +142,6 @@ install_docker_compose() {
   $SUDO apt-get update
   $SUDO apt-get install -y docker-compose-plugin
   log "Docker Compose installed: $(docker compose version)"
-}
-
-install_python() {
-  if command_exists python3; then
-    PY_VERSION="$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
-    log "Detected Python version: $PY_VERSION"
-
-    if python3 - <<'PY'
-import sys
-sys.exit(0 if sys.version_info >= (3, 9) else 1)
-PY
-    then
-      log "Python >= 3.9 is already installed"
-      return
-    fi
-
-    log "Python version is older than 3.9. Trying to install python3.9 via apt..."
-  else
-    log "Python is not installed. Installing python3..."
-  fi
-
-  $SUDO apt-get update
-  install_system_package python3
-  install_system_package python3-pip
-  install_system_package python3-venv
-
-  PY_VERSION="$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
-  log "Python after installation: $PY_VERSION"
-
-  if ! python3 - <<'PY'
-import sys
-sys.exit(0 if sys.version_info >= (3, 9) else 1)
-PY
-  then
-    log "ERROR: Python >= 3.9 is required. Please install Python 3.9+ manually or with pyenv."
-    exit 1
-  fi
-}
-
-install_pip() {
-  if command_exists pip3 || python3 -m pip --version >/dev/null 2>&1; then
-    log "pip already installed: $(python3 -m pip --version)"
-  else
-    log "Installing pip..."
-    $SUDO apt-get update
-    install_system_package python3-pip
-  fi
-
-  log "Upgrading user pip tooling..."
-  python3 -m pip install --user --upgrade pip setuptools wheel packaging
 }
 
 main() {
@@ -165,7 +158,8 @@ main() {
   $SUDO apt-get update
 
   install_python
-  install_pip
+  create_virtualenv
+
   install_docker
   install_docker_compose
 
@@ -175,16 +169,17 @@ main() {
   install_python_package PIL pillow
 
   log "Final versions:"
-  log "Python: $(python3 --version)"
-  log "pip: $(python3 -m pip --version)"
+  log "Python: $(python --version)"
+  log "pip: $(python -m pip --version)"
   log "Docker: $(docker --version 2>/dev/null || echo 'not available')"
   log "Docker Compose: $(docker compose version 2>/dev/null || echo 'not available')"
-  log "Django: $(python3 -c 'import django; print(django.get_version())' 2>/dev/null || echo 'not available')"
-  log "torch: $(python3 -c 'import torch; print(torch.__version__)' 2>/dev/null || echo 'not available')"
-  log "torchvision: $(python3 -c 'import torchvision; print(torchvision.__version__)' 2>/dev/null || echo 'not available')"
-  log "pillow: $(python3 -c 'import PIL; print(PIL.__version__)' 2>/dev/null || echo 'not available')"
+  log "Django: $(python -c 'import django; print(django.get_version())' 2>/dev/null || echo 'not available')"
+  log "torch: $(python -c 'import torch; print(torch.__version__)' 2>/dev/null || echo 'not available')"
+  log "torchvision: $(python -c 'import torchvision; print(torchvision.__version__)' 2>/dev/null || echo 'not available')"
+  log "pillow: $(python -c 'import PIL; print(PIL.__version__)' 2>/dev/null || echo 'not available')"
 
   log "Installation finished successfully"
+  log "To use the Python environment later, run: source $VENV_DIR/bin/activate"
 }
 
 main "$@"
