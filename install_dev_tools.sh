@@ -3,6 +3,10 @@ set -Eeuo pipefail
 
 LOG_FILE="install.log"
 VENV_DIR=".venv"
+TMP_DIR="$HOME/tmp"
+
+mkdir -p "$TMP_DIR"
+export TMPDIR="$TMP_DIR"
 
 log() {
   echo "[$(date '+%F %T')] $*" | tee -a "$LOG_FILE"
@@ -69,21 +73,21 @@ create_virtualenv() {
 
   log "Using Python from: $(which python)"
   log "Using pip from: $(which pip)"
+  log "Using TMPDIR: $TMPDIR"
 
   log "Upgrading pip tooling inside virtual environment..."
-  python -m pip install --upgrade pip setuptools wheel packaging
+  python -m pip install --no-cache-dir --upgrade pip setuptools wheel packaging
 }
 
 install_python_package() {
   local import_name="$1"
   local pip_name="$2"
 
-  # Important: this uses python from .venv because create_virtualenv activates it.
   if python -c "import ${import_name}" >/dev/null 2>&1; then
     log "Python package already installed in venv: ${pip_name}"
   else
     log "Installing Python package in venv: ${pip_name}"
-    python -m pip install --upgrade "$pip_name"
+    TMPDIR="$TMP_DIR" python -m pip install --no-cache-dir --upgrade "$pip_name"
   fi
 }
 
@@ -102,6 +106,7 @@ install_docker() {
   $SUDO install -m 0755 -d /etc/apt/keyrings
 
   if [[ ! -f /etc/apt/keyrings/docker.gpg ]]; then
+    log "Adding Docker GPG key..."
     curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
       | $SUDO gpg --dearmor -o /etc/apt/keyrings/docker.gpg
     $SUDO chmod a+r /etc/apt/keyrings/docker.gpg
@@ -110,6 +115,7 @@ install_docker() {
   fi
 
   if [[ ! -f /etc/apt/sources.list.d/docker.list ]]; then
+    log "Adding Docker apt repository..."
     echo \
       "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
       $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
@@ -128,7 +134,7 @@ install_docker() {
   else
     log "Adding user $USER to docker group"
     $SUDO usermod -aG docker "$USER"
-    log "IMPORTANT: log out and log back in, or run: newgrp docker"
+    log "IMPORTANT: run 'newgrp docker' or reconnect via SSH before using docker without sudo"
   fi
 }
 
@@ -144,11 +150,24 @@ install_docker_compose() {
   log "Docker Compose installed: $(docker compose version)"
 }
 
+print_versions() {
+  log "Final versions:"
+  log "Python: $(python --version)"
+  log "pip: $(python -m pip --version)"
+  log "Docker: $(docker --version 2>/dev/null || echo 'not available')"
+  log "Docker Compose: $(docker compose version 2>/dev/null || echo 'not available')"
+  log "Django: $(python -c 'import django; print(django.get_version())' 2>/dev/null || echo 'not available')"
+  log "torch: $(python -c 'import torch; print(torch.__version__)' 2>/dev/null || echo 'not available')"
+  log "torchvision: $(python -c 'import torchvision; print(torchvision.__version__)' 2>/dev/null || echo 'not available')"
+  log "pillow: $(python -c 'import PIL; print(PIL.__version__)' 2>/dev/null || echo 'not available')"
+}
+
 main() {
   : > "$LOG_FILE"
   require_sudo
 
   log "Starting development tools installation"
+  log "Temporary directory: $TMPDIR"
 
   if ! command_exists apt-get; then
     log "ERROR: This script is designed for Ubuntu/Debian systems with apt."
@@ -168,18 +187,11 @@ main() {
   install_python_package torchvision torchvision
   install_python_package PIL pillow
 
-  log "Final versions:"
-  log "Python: $(python --version)"
-  log "pip: $(python -m pip --version)"
-  log "Docker: $(docker --version 2>/dev/null || echo 'not available')"
-  log "Docker Compose: $(docker compose version 2>/dev/null || echo 'not available')"
-  log "Django: $(python -c 'import django; print(django.get_version())' 2>/dev/null || echo 'not available')"
-  log "torch: $(python -c 'import torch; print(torch.__version__)' 2>/dev/null || echo 'not available')"
-  log "torchvision: $(python -c 'import torchvision; print(torchvision.__version__)' 2>/dev/null || echo 'not available')"
-  log "pillow: $(python -c 'import PIL; print(PIL.__version__)' 2>/dev/null || echo 'not available')"
+  print_versions
 
   log "Installation finished successfully"
-  log "To use the Python environment later, run: source $VENV_DIR/bin/activate"
+  log "To activate Python environment later, run:"
+  log "source $VENV_DIR/bin/activate"
 }
 
 main "$@"
