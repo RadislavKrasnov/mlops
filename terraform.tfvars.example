@@ -1,0 +1,7 @@
+project_name       = "dz5-eks-vpc-cluster"
+aws_region         = "us-east-1"
+aws_profile        = "goit-terraform"
+cluster_name       = "dz5-eks-cluster"
+cluster_version    = "1.31"
+vpc_name           = "dz5-vpc"
+node_instance_type = "t3.micro"
