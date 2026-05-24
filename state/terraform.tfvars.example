@@ -1,0 +1,4 @@
+project_name      = "dz7-eks-argocd-gitops"
+aws_region        = "us-east-1"
+aws_profile       = "goit-terraform"
+state_bucket_name = "dz7-terraform-state-radyslav-krasnov"

@@ -1,0 +1,63 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mlflow
+  namespace: infra-tools
+spec:
+  project: default
+  source:
+    repoURL: https://community-charts.github.io/helm-charts
+    chart: mlflow
+    targetRevision: 0.7.19
+    helm:
+      values: |
+        service:
+          type: ClusterIP
+          port: 5000
+
+        backendStore:
+          databaseConnectionCheck: false
+
+        postgresql:
+          enabled: true
+          auth:
+            username: mlflow
+            password: mlflowpass
+            database: mlflowdb
+          primary:
+            persistence:
+              enabled: false
+
+        minio:
+          enabled: true
+          auth:
+            rootUser: minio
+            rootPassword: minio12345
+          persistence:
+            enabled: false
+
+        tracking:
+          enabled: true
+          service:
+            type: ClusterIP
+            port: 5000
+
+        artifactRoot:
+          defaultArtifactRoot: s3://mlflow/
+
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
