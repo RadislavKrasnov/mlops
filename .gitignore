@@ -1,0 +1,143 @@
+# =========================
+# OS / Editor
+# =========================
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# =========================
+# Environment files
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+
+venv/
+.venv/
+env/
+ENV/
+
+*.egg-info/
+.eggs/
+dist/
+build/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# =========================
+# MLflow / ML artifacts
+# =========================
+mlruns/
+mlartifacts/
+*.joblib
+*.pickle
+*.onnx
+*.h5
+*.pt
+*.pth
+
+# Keep placeholder if needed
+!best_model/.gitkeep
+
+# =========================
+# Terraform
+# =========================
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+.terraform.lock.hcl
+
+# Terraform variable files with secrets/local values
+*.tfvars
+*.tfvars.json
+
+# Keep examples
+!*.tfvars.example
+
+# Terraform plan files
+*.tfplan
+tfplan
+plan.out
+
+# =========================
+# Kubernetes / kubeconfig
+# =========================
+kubeconfig
+*.kubeconfig
+kubeconfig-*
+*.pem
+*.key
+*.crt
+
+# =========================
+# AWS / credentials
+# =========================
+.aws/
+credentials
+config
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+
+# =========================
+# Local archives
+# =========================
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# =========================
+# Screenshots
+# =========================
+# Keep screenshots for homework submission, so do NOT ignore screenshots/
+# Ignore only temporary image editor files
+screenshots/*.tmp
+screenshots/*.bak
+
+# =========================
+# MinIO / local S3 data
+# =========================
+.minio.sys/
+data/
+storage/
+
+# =========================
+# Jupyter / notebooks
+# =========================
+.ipynb_checkpoints/
+
+# =========================
+# Node / frontend if added later
+# =========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

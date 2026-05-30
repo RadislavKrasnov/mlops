@@ -1,0 +1,8 @@
+Best MLflow run
+run_id=22b5b96469ac478fa0c544736d3b8f14
+accuracy=0.8421052631578947
+loss=0.3552558726622678
+learning_rate=0.01
+epochs=2000
+alpha=0.0001
+model_uri=runs:/22b5b96469ac478fa0c544736d3b8f14/model
