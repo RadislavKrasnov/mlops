@@ -1,0 +1,24 @@
+# Local .terraform directories (contains cached providers and modules)
+**/.terraform/*
+
+# .tfstate files contain the current state of your infrastructure, including secrets
+*.tfstate
+*.tfstate.*
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Exclude all variable files because they often contain sensitive credentials/secrets
+*.tfvars
+*.tfvars.json
+
+# Ignore override files if you use them for local troubleshooting
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Include override directories
+.terraform.rc
+terraform.rc
