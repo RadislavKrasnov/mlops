@@ -7,13 +7,14 @@ train-model:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
   script:
-    - echo "Starting ML training pipeline via AWS Step Functions"
-    - echo "Region: $AWS_DEFAULT_REGION"
-    - echo "Step Function ARN: $AWS_STEP_FUNCTION_ARN"
-    - aws --version
     - |
+      echo "Starting ML training pipeline via AWS Step Functions"
+      echo "Region: $AWS_DEFAULT_REGION"
+      echo "Step Function ARN: $AWS_STEP_FUNCTION_ARN"
+      aws --version
+
       aws stepfunctions start-execution \
         --region "$AWS_DEFAULT_REGION" \
         --state-machine-arn "$AWS_STEP_FUNCTION_ARN" \
         --name "train-${CI_COMMIT_SHORT_SHA}-$(date +%s)" \
-        --input "{\"source\":\"gitlab-ci\",\"commit\":\"${CI_COMMIT_SHORT_SHA}\",\"branch\":\"${CI_COMMIT_REF_NAME}\",\"dataset_path\":\"mock://iris.csv\"}"
+        --input "{\"source\":\"gitlab-ci\", \"commit\":\"${CI_COMMIT_SHORT_SHA}\", \"branch\":\"${CI_COMMIT_REF_NAME}\"}"
