@@ -1,0 +1,68 @@
+stages:
+  - retrain
+  - build
+  - release
+
+variables:
+  IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  DOCKER_IMAGE: "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/aiops-quality-project"
+
+retrain-model:
+  stage: retrain
+  image: python:3.11-slim
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+      when: manual
+    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+      when: on_success
+    - when: manual
+  script:
+    - pip install -r model/requirements.txt
+    - python model/train.py
+  artifacts:
+    paths:
+      - model/model.pkl
+      - model/reference_stats.json
+      - model/reference_data.npy
+      - model/drift_detector/
+      - model/training_summary.json
+    expire_in: 7 days
+
+build-image:
+  stage: build
+  image: docker:27.3.1
+  services:
+    - docker:27.3.1-dind
+  needs:
+    - retrain-model
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - when: manual
+  before_script:
+    - apk add --no-cache aws-cli
+    - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com"
+  script:
+    - docker build -t "$DOCKER_IMAGE:$IMAGE_TAG" .
+    - docker tag "$DOCKER_IMAGE:$IMAGE_TAG" "$DOCKER_IMAGE:latest"
+    - docker push "$DOCKER_IMAGE:$IMAGE_TAG"
+    - docker push "$DOCKER_IMAGE:latest"
+
+update-helm-chart:
+  stage: release
+  image: alpine:3.20
+  needs:
+    - build-image
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - when: manual
+  before_script:
+    - apk add --no-cache git yq
+    - git config user.email "ci@example.com"
+    - git config user.name "GitLab CI"
+  script:
+    - yq -i '.image.tag = strenv(IMAGE_TAG)' helm/values.yaml
+    - git add helm/values.yaml
+    - git commit -m "Update inference image tag to $IMAGE_TAG" || echo "No chart changes"
+    - git push "https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" HEAD:${CI_COMMIT_REF_NAME}
