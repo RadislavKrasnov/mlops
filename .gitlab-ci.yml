@@ -73,9 +73,7 @@ build-image:
     - docker run --rm -e AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" -e AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" -e AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION" amazon/aws-cli:latest ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com"
   script:
     - docker build -t "$DOCKER_IMAGE:$IMAGE_TAG" .
-    - docker tag "$DOCKER_IMAGE:$IMAGE_TAG" "$DOCKER_IMAGE:latest"
     - docker push "$DOCKER_IMAGE:$IMAGE_TAG"
-    - docker push "$DOCKER_IMAGE:latest"
 
 update-helm-chart:
   stage: release
@@ -95,14 +93,24 @@ update-helm-chart:
     - git config user.email "ci@example.com"
     - git config user.name "GitLab CI"
   script:
-    - echo "Updating Helm image tag to $IMAGE_TAG"
+    - echo "Updating Helm chart image repository and tag"
+    - echo "Repository=$DOCKER_IMAGE"
+    - echo "Tag=$IMAGE_TAG"
+
+    - test -n "$GITLAB_PUSH_USERNAME" || (echo "ERROR GITLAB_PUSH_USERNAME is empty." && exit 1)
+    - test -n "$GITLAB_PUSH_TOKEN" || (echo "ERROR GITLAB_PUSH_TOKEN is empty." && exit 1)
+
+    - git checkout -B "$CI_COMMIT_REF_NAME" "$CI_COMMIT_SHA"
+
     - yq -i '.image.repository = strenv(DOCKER_IMAGE)' helm/values.yaml
     - yq -i '.image.tag = strenv(IMAGE_TAG)' helm/values.yaml
 
+    - echo "Updated helm/values.yaml:"
+    - cat helm/values.yaml
+
     - git status
     - git add helm/values.yaml
-    - git commit -m "Update inference image tag to $IMAGE_TAG [skip ci]" || echo "No chart changes"
+    - git commit -m "Update image tag to $IMAGE_TAG [skip ci]" || echo "No chart changes"
 
-    - git remote set-url origin "https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
-    - git push origin HEAD:${CI_COMMIT_REF_NAME}
-  
+    - git remote set-url origin "https://${GITLAB_PUSH_USERNAME}:${GITLAB_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    - git push origin "$CI_COMMIT_REF_NAME"
