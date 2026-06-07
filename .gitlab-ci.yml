@@ -6,19 +6,20 @@ stages:
 variables:
   IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
   DOCKER_IMAGE: "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/aiops-quality-project"
-
-  DOCKER_HOST: tcp://docker:2375
+  DOCKER_HOST: "tcp://docker:2375"
   DOCKER_TLS_CERTDIR: ""
 
 retrain-model:
   stage: retrain
   image: python:3.11-slim
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: on_success
     - if: '$CI_PIPELINE_SOURCE == "web"'
-      when: manual
+      when: on_success
     - if: '$CI_PIPELINE_SOURCE == "trigger"'
       when: on_success
-    - when: manual
+    - when: never
   script:
     - pip install -r model/requirements.txt
     - python model/train.py
@@ -37,51 +38,29 @@ build-image:
   services:
     - name: docker:27.3.1-dind
       command: ["--tls=false"]
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
   needs:
-    - retrain-model
+    - job: retrain-model
+      artifacts: true
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+    - if: '$CI_PIPELINE_SOURCE == "push"'
       when: on_success
     - if: '$CI_PIPELINE_SOURCE == "web"'
       when: on_success
-    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "trigger"'
       when: on_success
     - when: never
-before_script:
-  - docker --version
-  - docker info
-
-  - echo "AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
-  - echo "AWS_ACCOUNT_ID=$AWS_ACCOUNT_ID"
-  - echo "DOCKER_IMAGE=$DOCKER_IMAGE"
-
-  - test -n "$AWS_DEFAULT_REGION" || (echo "ERROR: AWS_DEFAULT_REGION is empty. Set it to us-east-1 in GitLab CI/CD variables." && exit 1)
-  - test -n "$AWS_ACCOUNT_ID" || (echo "ERROR: AWS_ACCOUNT_ID is empty." && exit 1)
-  - test -n "$AWS_ACCESS_KEY_ID" || (echo "ERROR: AWS_ACCESS_KEY_ID is empty." && exit 1)
-  - test -n "$AWS_SECRET_ACCESS_KEY" || (echo "ERROR: AWS_SECRET_ACCESS_KEY is empty." && exit 1)
-
-  - >
-    docker run --rm
-    -e AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID"
-    -e AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY"
-    -e AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION"
-    amazon/aws-cli:latest
-    sts get-caller-identity
-
-  - >
-    docker run --rm
-    -e AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID"
-    -e AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY"
-    -e AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION"
-    amazon/aws-cli:latest
-    ecr get-login-password --region "$AWS_DEFAULT_REGION"
-    | docker login
-    --username AWS
-    --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com"
-
+  before_script:
+    - docker --version
+    - docker info
+    - echo "AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
+    - echo "AWS_ACCOUNT_ID=$AWS_ACCOUNT_ID"
+    - echo "DOCKER_IMAGE=$DOCKER_IMAGE"
+    - test -n "$AWS_DEFAULT_REGION" || (echo "ERROR AWS_DEFAULT_REGION is empty. Set it to us-east-1 in GitLab CI/CD variables." && exit 1)
+    - test -n "$AWS_ACCOUNT_ID" || (echo "ERROR AWS_ACCOUNT_ID is empty." && exit 1)
+    - test -n "$AWS_ACCESS_KEY_ID" || (echo "ERROR AWS_ACCESS_KEY_ID is empty." && exit 1)
+    - test -n "$AWS_SECRET_ACCESS_KEY" || (echo "ERROR AWS_SECRET_ACCESS_KEY is empty." && exit 1)
+    - docker run --rm -e AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" -e AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" -e AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION" amazon/aws-cli:latest sts get-caller-identity
+    - docker run --rm -e AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" -e AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" -e AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION" amazon/aws-cli:latest ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com"
   script:
     - docker build -t "$DOCKER_IMAGE:$IMAGE_TAG" .
     - docker tag "$DOCKER_IMAGE:$IMAGE_TAG" "$DOCKER_IMAGE:latest"
@@ -92,11 +71,15 @@ update-helm-chart:
   stage: release
   image: alpine:3.20
   needs:
-    - build-image
+    - job: build-image
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: on_success
     - if: '$CI_PIPELINE_SOURCE == "web"'
-    - when: manual
+      when: on_success
+    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+      when: on_success
+    - when: never
   before_script:
     - apk add --no-cache git yq
     - git config user.email "ci@example.com"
@@ -104,5 +87,5 @@ update-helm-chart:
   script:
     - yq -i '.image.tag = strenv(IMAGE_TAG)' helm/values.yaml
     - git add helm/values.yaml
-    - git commit -m "Update inference image tag to $IMAGE_TAG" || echo "No chart changes"
+    - git commit -m "Update inference image tag to $IMAGE_TAG [skip ci]" || echo "No chart changes"
     - git push "https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" HEAD:${CI_COMMIT_REF_NAME}
