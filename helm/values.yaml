@@ -1,16 +1,13 @@
 replicaCount: 1
-
 image:
   repository: "269416271884.dkr.ecr.us-east-1.amazonaws.com/aiops-quality-project"
-  tag: "latest"
+  tag: "e9ab54ab"
   pullPolicy: IfNotPresent
-
 service:
   name: aiops-quality-api
   type: ClusterIP
   port: 80
   targetPort: 8080
-
 resources:
   requests:
     cpu: "250m"
@@ -18,7 +15,6 @@ resources:
   limits:
     cpu: "500m"
     memory: "512Mi"
-
 env:
   MODEL_PATH: "/models/model.pkl"
   REFERENCE_STATS_PATH: "/models/reference_stats.json"
@@ -29,36 +25,30 @@ env:
   GITLAB_REF: "final-project"
   GITLAB_RETRAIN_WEBHOOK_URL: ""
   GITLAB_TRIGGER_TOKEN: ""
-
 podLabels:
   app: aiops-quality-api
   monitoring: prometheus
   logging: promtail
-
 podAnnotations:
   prometheus.io/scrape: "true"
   prometheus.io/path: "/metrics"
   prometheus.io/port: "8080"
-
 livenessProbe:
   httpGet:
     path: /health
     port: 8080
   initialDelaySeconds: 20
   periodSeconds: 20
-
 readinessProbe:
   httpGet:
     path: /health
     port: 8080
   initialDelaySeconds: 10
   periodSeconds: 10
-
 serviceMonitor:
   enabled: true
   interval: 15s
   path: /metrics
-
 nodeSelector: {}
 tolerations: []
 affinity: {}
