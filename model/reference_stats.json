@@ -1,0 +1,29 @@
+{
+  "dataset": "sklearn_iris",
+  "feature_names": [
+    "sepal length (cm)",
+    "sepal width (cm)",
+    "petal length (cm)",
+    "petal width (cm)"
+  ],
+  "mean": [
+    5.877678571428573,
+    3.066071428571429,
+    3.764285714285715,
+    1.19375
+  ],
+  "std": [
+    0.849444127212086,
+    0.44169995703057996,
+    1.7757723240716345,
+    0.7668676140638616
+  ],
+  "n_reference_rows": 112,
+  "drift_detector": {
+    "library": "alibi-detect",
+    "method": "KSDrift",
+    "p_val": 0.05,
+    "artifact_path": "model/drift_detector",
+    "reference_data_path": "model/reference_data.npy"
+  }
+}

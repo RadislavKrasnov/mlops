@@ -1,0 +1,15 @@
+- job_name: aiops-quality-api
+  scrape_interval: 15s
+  metrics_path: /metrics
+  kubernetes_sd_configs:
+    - role: pod
+      namespaces:
+        names:
+          - application
+  relabel_configs:
+    - source_labels: [__meta_kubernetes_pod_label_app]
+      regex: aiops-quality-api
+      action: keep
+    - source_labels: [__meta_kubernetes_pod_ip]
+      target_label: __address__
+      replacement: $1:8080

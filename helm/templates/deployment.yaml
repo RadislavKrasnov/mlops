@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.service.name }}
+  labels:
+    app: {{ .Values.service.name }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Values.service.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.service.name }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        {{- toYaml .Values.podAnnotations | nindent 8 }}
+    spec:
+      containers:
+        - name: inference
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+          env:
+            - name: MODEL_PATH
+              value: {{ .Values.env.MODEL_PATH | quote }}
+            - name: REFERENCE_STATS_PATH
+              value: {{ .Values.env.REFERENCE_STATS_PATH | quote }}
+            - name: REFERENCE_DATA_PATH
+              value: {{ .Values.env.REFERENCE_DATA_PATH | quote }}
+            - name: DRIFT_DETECTOR_PATH
+              value: {{ .Values.env.DRIFT_DETECTOR_PATH | quote }}
+            - name: DRIFT_ENABLED
+              value: {{ .Values.env.DRIFT_ENABLED | quote }}
+            - name: DRIFT_P_VALUE
+              value: {{ .Values.env.DRIFT_P_VALUE | quote }}
+            - name: GITLAB_REF
+              value: {{ .Values.env.GITLAB_REF | quote }}
+            - name: GITLAB_RETRAIN_WEBHOOK_URL
+              value: {{ .Values.env.GITLAB_RETRAIN_WEBHOOK_URL | quote }}
+            - name: GITLAB_TRIGGER_TOKEN
+              value: {{ .Values.env.GITLAB_TRIGGER_TOKEN | quote }}
+          livenessProbe:
+            {{- toYaml .Values.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.readinessProbe | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

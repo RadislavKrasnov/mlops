@@ -1,0 +1,1 @@
+This directory is populated by model/train.py with an Alibi Detect KSDrift detector artifact. The FastAPI service can also build KSDrift from ../reference_data.npy if only reference data is available.

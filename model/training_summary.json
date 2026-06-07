@@ -1,0 +1,10 @@
+{
+  "model_type": "RandomForestClassifier",
+  "accuracy": 0.8947368421052632,
+  "model_path": "/mnt/data/aiops-quality-project/model/model.pkl",
+  "reference_stats_path": "/mnt/data/aiops-quality-project/model/reference_stats.json",
+  "reference_data_path": "model/reference_data.npy",
+  "drift_detector_path": "model/drift_detector",
+  "drift_detector_library": "alibi-detect",
+  "drift_detector_method": "KSDrift"
+}
