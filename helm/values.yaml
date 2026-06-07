@@ -1,7 +1,7 @@
 replicaCount: 1
 image:
   repository: "269416271884.dkr.ecr.us-east-1.amazonaws.com/aiops-quality-project"
-  tag: "e9ab54ab"
+  tag: "195d3dee"
   pullPolicy: IfNotPresent
 service:
   name: aiops-quality-api
