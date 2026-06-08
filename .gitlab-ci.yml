@@ -112,5 +112,5 @@ update-helm-chart:
     - git add helm/values.yaml
     - git commit -m "Update image tag to $IMAGE_TAG [skip ci]" || echo "No chart changes"
 
-    - git remote set-url origin "https://${GITLAB_PUSH_USERNAME}:${GITLAB_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
-    - git push origin "$CI_COMMIT_REF_NAME"
+    - git remote set-url gitlab "https://${GITLAB_PUSH_USERNAME}:${GITLAB_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    - git push gitlab "$CI_COMMIT_REF_NAME"
