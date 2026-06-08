@@ -25,6 +25,9 @@ env:
   GITLAB_REF: "final-project"
   GITLAB_RETRAIN_WEBHOOK_URL: ""
   GITLAB_TRIGGER_TOKEN: ""
+retrainSecret:
+  enabled: true
+  name: gitlab-retrain-webhook-secret
 podLabels:
   app: aiops-quality-api
   monitoring: prometheus

@@ -27,34 +27,40 @@ spec:
             - name: http
               containerPort: {{ .Values.service.targetPort }}
           env:
-            - name: MODEL_PATH
-              value: {{ .Values.env.MODEL_PATH | quote }}
+          - name: MODEL_PATH
+            value: {{ .Values.env.MODEL_PATH | quote }}
 
-            - name: DRIFT_DETECTOR_PATH
-              value: {{ .Values.env.DRIFT_DETECTOR_PATH | quote }}
+          - name: REFERENCE_STATS_PATH
+            value: {{ .Values.env.REFERENCE_STATS_PATH | quote }}
 
-            - name: DRIFT_ENABLED
-              value: {{ .Values.env.DRIFT_ENABLED | quote }}
+          - name: REFERENCE_DATA_PATH
+            value: {{ .Values.env.REFERENCE_DATA_PATH | quote }}
 
-            - name: DRIFT_P_VALUE_THRESHOLD
-              value: {{ .Values.env.DRIFT_P_VALUE_THRESHOLD | quote }}
+          - name: DRIFT_DETECTOR_PATH
+            value: {{ .Values.env.DRIFT_DETECTOR_PATH | quote }}
 
-            - name: GITLAB_REF
-              value: {{ .Values.env.GITLAB_REF | quote }}
+          - name: DRIFT_ENABLED
+            value: {{ .Values.env.DRIFT_ENABLED | quote }}
 
-            - name: GITLAB_RETRAIN_WEBHOOK_URL
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.retrainSecret.name | quote }}
-                  key: GITLAB_RETRAIN_WEBHOOK_URL
-                  optional: true
+          - name: DRIFT_P_VALUE
+            value: {{ .Values.env.DRIFT_P_VALUE | quote }}
 
-            - name: GITLAB_TRIGGER_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.retrainSecret.name | quote }}
-                  key: GITLAB_TRIGGER_TOKEN
-                  optional: true
+          - name: GITLAB_REF
+            value: {{ .Values.env.GITLAB_REF | quote }}
+
+          - name: GITLAB_RETRAIN_WEBHOOK_URL
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.retrainSecret.name | quote }}
+                key: GITLAB_RETRAIN_WEBHOOK_URL
+                optional: true
+
+          - name: GITLAB_TRIGGER_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.retrainSecret.name | quote }}
+                key: GITLAB_TRIGGER_TOKEN
+                optional: true
           livenessProbe:
             {{- toYaml .Values.livenessProbe | nindent 12 }}
           readinessProbe:
