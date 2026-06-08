@@ -491,6 +491,8 @@ kubectl get pods -n monitoring
 kubectl get pods -n logging
 ```
 
+![Grafana screenshot](sreenshots/Kubernetes-pods.png)
+
 ---
 
 ## 6. How to test an inference request
@@ -536,9 +538,7 @@ Expected response format:
 
 Evidence screenshot:
 
-```text
-sreenshots/FastAPI-prediction.png
-```
+![FastAPI prediction screenshot](sreenshots/FastAPI-prediction.png)
 
 ---
 
@@ -580,9 +580,7 @@ To search for inference logs:
 
 Evidence screenshot:
 
-```text
-sreenshots/Drift-detection-Logs-Metrics.png
-```
+![Drift detection, logs and metrics screenshot](sreenshots/Drift-detection-Logs-Metrics.png)
 
 ---
 
@@ -637,10 +635,8 @@ In Grafana, the dashboard shows:
 
 Evidence screenshots:
 
-```text
-sreenshots/Drift-detection-Logs-Metrics.png
-sreenshots/Grafana.png
-```
+![Drift detection, logs and metrics screenshot](sreenshots/Drift-detection-Logs-Metrics.png)
+![Grafana screenshot](sreenshots/Grafana.png)
 
 ---
 
@@ -741,9 +737,7 @@ update-helm-chart
 
 Evidence screenshot:
 
-```text
-sreenshots/GitLab-CI.png
-```
+![GitLab CI screenshot](sreenshots/GitLab-CI.png)
 
 ---
 
@@ -829,9 +823,7 @@ It shows:
 
 Evidence screenshot:
 
-```text
-sreenshots/Grafana.png
-```
+![Grafana screenshot](sreenshots/Grafana.png)
 
 ---
 
