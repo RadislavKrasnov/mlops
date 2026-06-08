@@ -128,12 +128,16 @@ def predict(data: np.ndarray) -> List[Any]:
     return predictions.tolist()
 
 
-def trigger_retrain_pipeline(reason: str) -> None:
-    if not GITLAB_RETRAIN_WEBHOOK_URL:
+def trigger_retrain_pipeline() -> None:
+    if not GITLAB_RETRAIN_WEBHOOK_URL or not GITLAB_TRIGGER_TOKEN:
         logger.info("Retrain webhook is not configured. Drift event logged only.")
         return
 
-    payload = {"token": GITLAB_TRIGGER_TOKEN, "ref": os.getenv("GITLAB_REF", "final-project"), "variables[DRIFT_REASON]": reason}
+    payload = {
+        "token": GITLAB_TRIGGER_TOKEN,
+        "ref": os.getenv("GITLAB_REF", "final-project"),
+    }
+
     try:
         response = requests.post(GITLAB_RETRAIN_WEBHOOK_URL, data=payload, timeout=5)
         logger.info("Retrain webhook status=%s body=%s", response.status_code, response.text[:300])
@@ -185,7 +189,7 @@ def predict_endpoint(payload: PredictRequest) -> PredictionResponse:
         if drift_detected:
             DRIFT_COUNT.labels(reason="alibi_ksdrift").inc()
             logger.warning("Drift detected: %s input=%s", drift_reason, rows.tolist())
-            trigger_retrain_pipeline(drift_reason or "drift_detected")
+            trigger_retrain_pipeline()
 
     logger.info("inference_output=%s drift_detected=%s", json.dumps(predictions), drift_detected)
     return PredictionResponse(
