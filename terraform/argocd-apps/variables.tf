@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "aws_profile" {
   description = "Local AWS CLI profile used by Terraform."
   type        = string
-  default     = "default"
+  default     = "goit-terraform"
 }
 
 variable "cluster_name" {

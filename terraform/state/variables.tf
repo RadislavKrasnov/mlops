@@ -5,7 +5,7 @@ variable "aws_region" {
 
 variable "aws_profile" {
   type    = string
-  default = "default"
+  default = "goit-terraform"
 }
 
 variable "state_bucket_name" {

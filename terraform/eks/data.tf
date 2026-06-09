@@ -4,6 +4,6 @@ data "terraform_remote_state" "vpc" {
     bucket  = "mlops-terraform-goit-aiops-quality"
     key     = "vpc/terraform.tfstate"
     region  = "us-east-1"
-    profile = "default"
+    profile = "goit-terraform"
   }
 }
